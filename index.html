@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Art Studio Pro</title>
+    <style>
+        :root {
+            --bg-primary: #121214;
+            --bg-secondary: #1a1a1e;
+            --bg-tertiary: #26262b;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --border: #374151;
+            --sidebar-width: 280px;
+            --toolbar-width: 60px;
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #f3f4f6;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #e5e7eb;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border: #d1d5db;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            height: 50px;
+            background-color: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 15px;
+            z-index: 10;
+        }
+
+        .brand {
+            font-weight: 700;
+            font-size: 1.1rem;
+            letter-spacing: 0.5px;
+            background: linear-gradient(45deg, #3b82f6, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        button {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            background: var(--border);
+        }
+
+        button.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .app-body {
+            flex: 1;
+            display: flex;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tool-dock {
+            width: var(--toolbar-width);
+            background-color: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 0;
+            gap: 10px;
+            z-index: 5;
+        }
+
+        .tool-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            font-size: 1.2rem;
+        }
+
+        .workspace-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-image: radial-gradient(var(--border) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .canvas-viewport {
+            position: absolute;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            background: #ffffff;
+            transform-origin: center center;
+        }
+
+        .layer-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        #stencil-guide-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 998;
+            opacity: 0.45;
+        }
+
+        #interaction-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+            z-index: 999;
+        }
+
+        .sidebar-right {
+            width: var(--sidebar-width);
+            background-color: var(--bg-secondary);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            z-index: 5;
+            overflow-y: auto;
+        }
+
+        .panel {
+            padding: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .panel-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .control-group {
+            margin-bottom: 12px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 0.8rem;
+            margin-bottom: 4px;
+            color: var(--text-muted);
+        }
+
+        .slider-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            accent-color: var(--accent);
+        }
+
+        .value-display {
+            font-size: 0.8rem;
+            width: 35px;
+            text-align: right;
+        }
+
+        select, input[type="text"] {
+            width: 100%;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 6px 8px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+        }
+
+        .color-inputs {
+            display: grid;
+            grid-template-columns: 50px 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        input[type="color"] {
+            width: 100%;
+            height: 100%;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: none;
+            cursor: pointer;
+        }
+
+        .swatch-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .swatch {
+            aspect-ratio: 1;
+            border-radius: 4px;
+            cursor: pointer;
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+
+        .layers-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 180px;
+            overflow-y: auto;
+        }
+
+        .layer-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-tertiary);
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+        }
+
+        .layer-item.active {
+            border-color: var(--accent);
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .floating-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            z-index: 2000;
+            display: none;
+            width: 90%;
+            max-width: 550px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0,0,0,0.5);
+            z-index: 1999;
+            display: none;
+        }
+
+        .stencil-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            max-height: 350px;
+            overflow-y: auto;
+            margin-top: 10px;
+            padding-right: 5px;
+        }
+
+        .stencil-card {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 12px;
+            text-align: left;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: border 0.2s;
+        }
+
+        .stencil-card:hover {
+            border-color: var(--accent);
+        }
+
+        #gallery-view {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: var(--bg-primary);
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            padding: 30px;
+        }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+            overflow-y: auto;
+        }
+
+        .gallery-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            position: relative;
+            transition: transform 0.2s;
+        }
+
+        .gallery-card.download-mode-active {
+            border: 2px dashed var(--accent);
+            cursor: pointer;
+        }
+
+        .gallery-card.download-mode-active:hover {
+            transform: scale(1.03);
+        }
+
+        .gallery-thumb {
+            width: 100%;
+            aspect-ratio: 4/3;
+            background: white;
+            border-radius: 4px;
+            object-fit: contain;
+        }
+
+        footer {
+            height: 25px;
+            background-color: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 15px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            z-index: 10;
+        }
+
+        .footer-segment {
+            display: flex;
+            gap: 15px;
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 768px) {
+            .sidebar-right {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">Art Studio Pro</div>
+        <div class="top-actions">
+            <button onclick="actions.undo()" title="Undo">Undo</button>
+            <button onclick="actions.redo()" title="Redo">Redo</button>
+            <button onclick="ui.togglePixelMode()" id="pixel-mode-btn">Pixel Art Studio</button>
+            <button onclick="ui.openModal('stencil-modal')">Stencils Guide</button>
+            <button onclick="ui.clearStencil()" id="clear-stencil-btn" style="display:none; background:#ef4444; color:white;">Clear Guide</button>
+            <button onclick="ui.openGallery()" style="background: var(--accent); color: white;">My Canvas Gallery</button>
+            <button onclick="ui.openModal('export-modal')">Export Picture</button>
+            <button onclick="ui.toggleTheme()">🌓</button>
+        </div>
+    </header>
+
+    <div class="app-body">
+        <div class="tool-dock">
+            <button class="tool-btn active" data-tool="brush" onclick="ui.setTool('brush')" title="Brush Tools">🖌️</button>
+            <button class="tool-btn" data-tool="eraser" onclick="ui.setTool('eraser')" title="Eraser Profile">🧽</button>
+            <button class="tool-btn" data-tool="bucket" onclick="ui.setTool('bucket')" title="Flood Fill Bucket">🪣</button>
+            <button class="tool-btn" data-tool="picker" onclick="ui.setTool('picker')" title="Eyedropper Engine">🧪</button>
+            <button class="tool-btn" onclick="actions.clearCanvas()" title="Clear Entire Canvas Space" style="margin-top: auto; color: #ef4444;">🗑️</button>
+        </div>
+
+        <div class="workspace-container" id="workspace">
+            <div class="canvas-viewport" id="viewport">
+                <canvas id="stencil-guide-canvas"></canvas>
+                <canvas id="interaction-canvas"></canvas>
+            </div>
+        </div>
+
+        <div class="sidebar-right">
+            <div class="panel">
+                <div class="panel-title">Properties</div>
+                <div class="control-group">
+                    <label>Brush Preset Engine</label>
+                    <select id="brush-preset">
+                        <option value="pencil">Classic Graphite Pencil</option>
+                        <option value="ink">Precision Ink Pen</option>
+                        <option value="marker">High-Saturation Marker</option>
+                        <option value="airbrush">Soft Flow Airbrush</option>
+                        <option value="neon">Volumetric Neon Glow</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Dimension Radius</label>
+                    <div class="slider-row">
+                        <input type="range" id="brush-size" min="1" max="200" value="10" oninput="ui.updateSliderDisp(this)">
+                        <span class="value-display" id="brush-size-val">10px</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label>Flow Opacity Density</label>
+                    <div class="slider-row">
+                        <input type="range" id="brush-opacity" min="1" max="100" value="100" oninput="ui.updateSliderDisp(this)">
+                        <span class="value-display" id="brush-opacity-val">100%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">Color Calibration</div>
+                <div class="color-inputs">
+                    <input type="color" id="color-picker-master" value="#3b82f6" onchange="ui.syncColorInputs(this.value)">
+                    <input type="text" id="color-hex-master" value="#3b82f6" onchange="ui.syncColorInputs(this.value)">
+                </div>
+                <div class="swatch-grid" id="palette-swatches"></div>
+            </div>
+
+            <div class="panel" style="flex: 1; border-bottom: none;">
+                <div class="panel-title">
+                    <span>Layers Stack</span>
+                    <button onclick="layers.addLayer()" style="padding: 2px 6px; font-size: 0.75rem;">+ Add Layer</button>
+                </div>
+                <div class="layers-stack" id="layers-render-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div id="footer-dimensions">Canvas Space: 1000 x 625</div>
+        <div class="footer-segment">
+            <div id="footer-coords">X: 0, Y: 0</div>
+            <div id="footer-mode">Mode: Standard Vector</div>
+        </div>
+    </footer>
+
+    <div class="backdrop" id="modal-backdrop" onclick="ui.closeAllModals()"></div>
+
+    <div class="floating-modal" id="export-modal">
+        <div class="modal-header">
+            <h3>Export Your Artwork</h3>
+            <button onclick="ui.closeAllModals()">✕</button>
+        </div>
+        <div style="margin-bottom: 15px; font-size: 0.9rem; color: var(--text-muted);">
+            If you're using an iPad or phone, you can download directly, or press and hold on the image preview generated below to save it directly to your Photos app roll!
+        </div>
+        <div class="control-group">
+            <label>Output Extension Encoding</label>
+            <select id="export-format">
+                <option value="image/png">Lossless Compression (PNG)</option>
+                <option value="image/jpeg">Standard Quality Lossy (JPEG)</option>
+            </select>
+        </div>
+        <button onclick="actions.exportImage()" style="width: 100%; justify-content: center; background: var(--accent); color: white; padding: 10px; margin-bottom: 15px;">Generate Dynamic Save File</button>
+        <div id="export-preview-container" style="text-align: center; display:none;">
+            <p style="font-size:0.8rem; margin-bottom:5px; color:var(--text-muted)">Press and hold image below to save directly to camera roll:</p>
+            <img id="export-preview-img" style="max-width:100%; max-height:200px; border:1px solid var(--border); border-radius:4px;" alt="Export Preview">
+        </div>
+    </div>
+
+    <div class="floating-modal" id="stencil-modal">
+        <div class="modal-header">
+            <h3>Production Stencils Guide Library</h3>
+            <button onclick="ui.closeAllModals()">✕</button>
+        </div>
+        <input type="text" id="stencil-search" placeholder="Type to search through all 50 premium stencils..." oninput="ui.filterStencils(this.value)">
+        <div class="stencil-grid" id="stencil-wrapper-target"></div>
+    </div>
+
+    <div id="gallery-view">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+            <div>
+                <h2>Your Saved Studio Masterpieces</h2>
+                <p id="gallery-info" style="font-size: 0.85rem; color: var(--text-muted); margin-top:4px;">Browse through your artwork or switch to batch download mode.</p>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button onclick="ui.toggleMultiDownloadMode()" id="multi-download-btn" style="background: #10b981; color: white;">Save / Download Mode</button>
+                <button onclick="ui.closeGallery()">Back to Workspace Canvas</button>
+            </div>
+        </div>
+        <div class="gallery-grid" id="gallery-render-target"></div>
+    </div>
+
+    <script>
+        // System Application Memory Global Instantiations
+        const state = {
+            width: 1000,
+            height: 625,
+            currentTool: 'brush',
+            primaryColor: '#3b82f6',
+            activeLayerId: null,
+            isDrawing: false,
+            activePreset: 'pencil',
+            history: [],
+            historyIndex: -1,
+            isPixelMode: false,
+            pixelGrid: [], // Array representing exactly 1000 pixels (40 columns x 25 rows)
+            pixelCols: 40,
+            pixelRows: 25,
+            activeStencilIdx: null,
+            multiDownloadActive: false
+        };
+
+        const swatches = ['#ffffff', '#000000', '#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#6b7280', '#374151', '#f3f4f6', '#ff7b00'];
+        
+        // Comprehensive 50-Asset Geometric & Path Registry Array Mapping
+        const stencils = [
+            // --- 20 Dedicate Anime Stencils ---
+            { name: 'Anime Hair: Spiky Shonen', cat: 'anime', draw: (ctx) => { ctx.moveTo(200, 300); ctx.lineTo(250, 150); ctx.lineTo(300, 220); ctx.lineTo(400, 100); ctx.lineTo(450, 240); ctx.lineTo(550, 130); ctx.lineTo(580, 320); ctx.lineTo(500, 280); ctx.lineTo(380, 330); ctx.closePath(); } },
+            { name: 'Anime Hair: Flowing Shojo', cat: 'anime', draw: (ctx) => { ctx.moveTo(220, 250); ctx.bezierCurveTo(250, 100, 450, 80, 520, 220); ctx.bezierCurveTo(580, 350, 600, 500, 550, 550); ctx.bezierCurveTo(480, 450, 480, 300, 400, 320); ctx.closePath(); } },
+            { name: 'Anime Hair: High Ponytail', cat: 'anime', draw: (ctx) => { ctx.arc(380, 280, 90, 0, Math.PI, true); ctx.moveTo(460, 220); ctx.bezierCurveTo(600, 150, 650, 400, 580, 500); ctx.bezierCurveTo(560, 420, 500, 300, 450, 260); } },
+            { name: 'Anime Hair: Short Bob Cut', cat: 'anime', draw: (ctx) => { ctx.arc(380, 280, 100, Math.PI, 0); ctx.lineTo(480, 380); ctx.lineTo(430, 350); ctx.lineTo(380, 380); ctx.lineTo(330, 350); ctx.lineTo(280, 380); ctx.closePath(); } },
+            { name: 'Anime Eyes: Expressive Radiant', cat: 'anime', draw: (ctx) => { ctx.ellipse(300, 280, 35, 50, 0, 0, Math.PI*2); ctx.ellipse(450, 280, 35, 50, 0, 0, Math.PI*2); ctx.moveTo(260, 240); ctx.quadraticCurveTo(300, 210, 340, 240); ctx.moveTo(410, 240); ctx.quadraticCurveTo(450, 210, 490, 240); } },
+            { name: 'Anime Eyes: Cute Chibi Spheres', cat: 'anime', draw: (ctx) => { ctx.arc(310, 290, 45, 0, Math.PI*2); ctx.arc(460, 290, 45, 0, Math.PI*2); } },
+            { name: 'Anime Eyes: Sharp Shonen Focus', cat: 'anime', draw: (ctx) => { ctx.moveTo(260, 270); ctx.lineTo(340, 240); ctx.lineTo(330, 290); ctx.closePath(); ctx.moveTo(420, 240); ctx.lineTo(500, 270); ctx.lineTo(430, 290); ctx.closePath(); } },
+            { name: 'Anime Nose & Mouth: Side Profile', cat: 'anime', draw: (ctx) => { ctx.moveTo(350, 200); ctx.lineTo(320, 300); ctx.lineTo(350, 310); ctx.lineTo(315, 340); ctx.lineTo(360, 370); } },
+            { name: 'Anime Nose & Mouth: Front Smiling', cat: 'anime', draw: (ctx) => { ctx.moveTo(380, 280); ctx.lineTo(385, 290); ctx.moveTo(330, 340); ctx.quadraticCurveTo(385, 390, 440, 340); } },
+            { name: 'Anime Nose & Mouth: Neutral Calm', cat: 'anime', draw: (ctx) => { ctx.moveTo(381, 290); ctx.lineTo(384, 293); ctx.moveTo(350, 345); ctx.lineTo(410, 345); } },
+            { name: 'Whole Body Girl: Standing View', cat: 'anime', draw: (ctx) => { ctx.arc(380, 150, 35, 0, Math.PI*2); ctx.moveTo(380, 185); ctx.lineTo(380, 320); ctx.moveTo(345, 210); ctx.lineTo(415, 210); ctx.moveTo(380, 320); ctx.lineTo(350, 520); ctx.moveTo(380, 320); ctx.lineTo(410, 520); ctx.moveTo(350, 210); ctx.lineTo(330, 320); ctx.moveTo(410, 210); ctx.lineTo(430, 320); } },
+            { name: 'Whole Body Boy: Standing View', cat: 'anime', draw: (ctx) => { ctx.arc(380, 140, 38, 0, Math.PI*2); ctx.rect(345, 178, 70, 150); ctx.moveTo(355, 328); ctx.lineTo(355, 530); ctx.moveTo(405, 328); ctx.lineTo(405, 530); } },
+            { name: 'Anime Pose: Fast Running Dash', cat: 'anime', draw: (ctx) => { ctx.arc(450, 160, 30, 0, Math.PI*2); ctx.moveTo(450, 190); ctx.lineTo(380, 300); ctx.lineTo(420, 420); ctx.moveTo(380, 300); ctx.lineTo(310, 280); ctx.moveTo(450, 210); ctx.lineTo(520, 240); } },
+            { name: 'Anime Pose: Mid-Air Jumping Leap', cat: 'anime', draw: (ctx) => { ctx.arc(380, 120, 30, 0, Math.PI*2); ctx.moveTo(380, 150); ctx.lineTo(360, 280); ctx.lineTo(300, 350); ctx.moveTo(360, 280); ctx.lineTo(440, 340); } },
+            { name: 'Anime Pose: Action Sword Clash', cat: 'anime', draw: (ctx) => { ctx.arc(320, 180, 30, 0, Math.PI*2); ctx.moveTo(320, 210); ctx.lineTo(360, 320); ctx.moveTo(320, 220); ctx.lineTo(450, 150); ctx.lineTo(520, 100); } },
+            { name: 'Anime Pose: Flying & Floating Aura', cat: 'anime', draw: (ctx) => { ctx.arc(380, 180, 35, 0, Math.PI*2); ctx.moveTo(380, 215); ctx.lineTo(380, 360); ctx.moveTo(330, 240); ctx.lineTo(270, 170); ctx.moveTo(430, 240); ctx.lineTo(490, 170); } },
+            { name: 'Anime Pose: Defensive Shield Block', cat: 'anime', draw: (ctx) => { ctx.arc(330, 170, 32, 0, Math.PI*2); ctx.rect(390, 120, 40, 180); } },
+            { name: 'Anime Pose: Friendly Hand Waving', cat: 'anime', draw: (ctx) => { ctx.arc(380, 160, 35, 0, Math.PI*2); ctx.moveTo(415, 180); ctx.lineTo(470, 120); ctx.lineTo(490, 80); } },
+            { name: 'Anime Pose: Sitting Down Grounded', cat: 'anime', draw: (ctx) => { ctx.arc(380, 220, 35, 0, Math.PI*2); ctx.moveTo(380, 255); ctx.lineTo(380, 380); ctx.lineTo(480, 410); } },
+            { name: 'Anime Pose: Tactical Martial Arts', cat: 'anime', draw: (ctx) => { ctx.arc(340, 160, 32, 0, Math.PI*2); ctx.moveTo(340, 192); ctx.lineTo(320, 310); ctx.moveTo(340, 210); ctx.lineTo(440, 210); } },
+
+            // --- 10 Basic Geometric Paths ---
+            { name: 'Geometric: Absolute Circle', cat: 'geometry', draw: (ctx) => { ctx.arc(380, 280, 150, 0, Math.PI * 2); } },
+            { name: 'Geometric: Precision Square', cat: 'geometry', draw: (ctx) => { ctx.rect(230, 130, 300, 300); } },
+            { name: 'Geometric: Broad Rectangle', cat: 'geometry', draw: (ctx) => { ctx.rect(180, 180, 400, 200); } },
+            { name: 'Geometric: Balanced Triangle', cat: 'geometry', draw: (ctx) => { ctx.moveTo(380, 100); ctx.lineTo(180, 450); ctx.lineTo(580, 450); ctx.closePath(); } },
+            { name: 'Geometric: Five-Point Star', cat: 'geometry', draw: (ctx) => { for(let i=0; i<5; i++) { ctx.lineTo(380 + 150*Math.cos((18+i*72)*Math.PI/180), 280 + 150*Math.sin((18+i*72)*Math.PI/180)); ctx.lineTo(380 + 60*Math.cos((54+i*72)*Math.PI/180), 280 + 60*Math.sin((54+i*72)*Math.PI/180)); } ctx.closePath(); } },
+            { name: 'Geometric: Symmetric Heart', cat: 'geometry', draw: (ctx) => { ctx.moveTo(380, 200); ctx.bezierCurveTo(380, 170, 330, 120, 280, 120); ctx.bezierCurveTo(200, 120, 200, 240, 280, 300); ctx.lineTo(380, 420); ctx.lineTo(480, 300); ctx.bezierCurveTo(560, 240, 560, 120, 480, 120); ctx.bezierCurveTo(430, 120, 380, 170, 380, 200); } },
+            { name: 'Geometric: Sharp Diamond', cat: 'geometry', draw: (ctx) => { ctx.moveTo(380, 100); ctx.lineTo(560, 280); ctx.lineTo(380, 460); ctx.lineTo(200, 280); ctx.closePath(); } },
+            { name: 'Geometric: Regular Hexagon', cat: 'geometry', draw: (ctx) => { for(let i=0; i<6; i++) { ctx.lineTo(380 + 140*Math.cos(i*Math.PI/3), 280 + 140*Math.sin(i*Math.PI/3)); } ctx.closePath(); } },
+            { name: 'Geometric: Concentric Rings', cat: 'geometry', draw: (ctx) => { ctx.arc(380, 280, 160, 0, Math.PI*2); ctx.moveTo(490, 280); ctx.arc(380, 280, 110, 0, Math.PI*2); ctx.moveTo(430, 280); ctx.arc(380, 280, 50, 0, Math.PI*2); } },
+            { name: 'Geometric: Right Arrow Vector', cat: 'geometry', draw: (ctx) => { ctx.moveTo(150, 230); ctx.lineTo(400, 230); ctx.lineTo(400, 150); ctx.lineTo(580, 280); ctx.lineTo(400, 410); ctx.lineTo(400, 330); ctx.lineTo(150, 330); ctx.closePath(); } },
+
+            // --- 10 Cute Animals ---
+            { name: 'Animal: Whimsical Kitty Cat', cat: 'animals', draw: (ctx) => { ctx.arc(380, 280, 110, 0, Math.PI*2); ctx.moveTo(280, 190); ctx.lineTo(270, 100); ctx.lineTo(340, 180); ctx.moveTo(480, 190); ctx.lineTo(490, 100); ctx.lineTo(420, 180); } },
+            { name: 'Animal: Playful Puppy Ear', cat: 'animals', draw: (ctx) => { ctx.arc(380, 280, 100, 0, Math.PI*2); ctx.ellipse(260, 260, 25, 70, Math.PI/6, 0, Math.PI*2); ctx.ellipse(500, 260, 25, 70, -Math.PI/6, 0, Math.PI*2); } },
+            { name: 'Animal: Resilient Sea Turtle', cat: 'animals', draw: (ctx) => { ctx.arc(380, 280, 120, 0, Math.PI*2); ctx.arc(380, 130, 40, 0, Math.PI*2); } },
+            { name: 'Animal: Wise Forest Owl', cat: 'animals', draw: (ctx) => { ctx.rect(270, 150, 220, 280); ctx.arc(330, 220, 35, 0, Math.PI*2); ctx.arc(430, 220, 35, 0, Math.PI*2); } },
+            { name: 'Animal: Jumping Dolphin Wave', cat: 'animals', draw: (ctx) => { ctx.moveTo(200, 400); ctx.quadraticCurveTo(350, 150, 550, 250); } },
+            { name: 'Animal: Little Garden Bunny', cat: 'animals', draw: (ctx) => { ctx.arc(380, 320, 90, 0, Math.PI*2); ctx.ellipse(350, 160, 20, 70, 0, 0, Math.PI*2); ctx.ellipse(410, 160, 20, 70, 0, 0, Math.PI*2); } },
+            { name: 'Animal: Swimming Goldfish', cat: 'animals', draw: (ctx) => { ctx.ellipse(340, 280, 80, 50, 0, 0, Math.PI*2); ctx.moveTo(420, 280); ctx.lineTo(520, 200); ctx.lineTo(480, 280); ctx.lineTo(520, 360); ctx.closePath(); } },
+            { name: 'Animal: Tiny Honey Bee', cat: 'animals', draw: (ctx) => { ctx.ellipse(380, 280, 90, 65, 0, 0, Math.PI*2); ctx.ellipse(350, 180, 30, 50, -Math.PI/4, 0, Math.PI*2); ctx.ellipse(410, 180, 30, 50, Math.PI/4, 0, Math.PI*2); } },
+            { name: 'Animal: Majestic Butterfly Wings', cat: 'animals', draw: (ctx) => { ctx.rect(370, 160, 20, 240); ctx.ellipse(270, 230, 100, 70, Math.PI/6, 0, Math.PI*2); ctx.ellipse(490, 230, 100, 70, -Math.PI/6, 0, Math.PI*2); } },
+            { name: 'Animal: Galloping Mini Horse', cat: 'animals', draw: (ctx) => { ctx.rect(300, 220, 180, 110); ctx.rect(440, 120, 50, 110); } },
+
+            // --- 10 Adventure Game Items ---
+            { name: 'Item: Legendary Broadsword', cat: 'items', draw: (ctx) => { ctx.rect(365, 80, 30, 320); ctx.rect(320, 400, 120, 20); ctx.rect(375, 420, 10, 70); } },
+            { name: 'Item: Wooden Knight Shield', cat: 'items', draw: (ctx) => { ctx.moveTo(250, 150); ctx.lineTo(510, 150); ctx.quadraticCurveTo(510, 350, 380, 460); ctx.quadraticCurveTo(250, 350, 250, 150); } },
+            { name: 'Item: Mystic Wizard Staff', cat: 'items', draw: (ctx) => { ctx.rect(373, 160, 14, 390); ctx.arc(380, 110, 40, 0, Math.PI*2); } },
+            { name: 'Item: Mana Elixir Flask', cat: 'items', draw: (ctx) => { ctx.rect(350, 140, 60, 50); ctx.arc(380, 330, 120, Math.PI*1.3, Math.PI*1.7, true); ctx.closePath(); } },
+            { name: 'Item: Secret Treasure Chest', cat: 'items', draw: (ctx) => { ctx.rect(230, 260, 300, 200); ctx.arc(380, 260, 150, Math.PI, 0); } },
+            { name: 'Item: Enchanted Ring Band', cat: 'items', draw: (ctx) => { ctx.arc(380, 310, 100, 0, Math.PI*2); ctx.arc(380, 310, 75, 0, Math.PI*2); ctx.rect(340, 160, 80, 50); } },
+            { name: 'Item: Dungeon Skeleton Key', cat: 'items', draw: (ctx) => { ctx.arc(380, 160, 45, 0, Math.PI*2); ctx.rect(372, 205, 16, 260); ctx.rect(388, 410, 40, 20); ctx.rect(388, 440, 40, 20); } },
+            { name: 'Item: Shiny Gold Doubloon', cat: 'items', draw: (ctx) => { ctx.arc(380, 280, 140, 0, Math.PI*2); ctx.arc(380, 280, 110, 0, Math.PI*2); } },
+            { name: 'Item: Explorer Compass', cat: 'items', draw: (ctx) => { ctx.arc(380, 280, 140, 0, Math.PI*2); ctx.moveTo(380, 170); ctx.lineTo(410, 280); ctx.lineTo(380, 390); ctx.lineTo(350, 280); ctx.closePath(); } },
+            { name: 'Item: Dynamic Flying Arrow', cat: 'items', draw: (ctx) => { ctx.moveTo(150, 280); ctx.lineTo(500, 280); ctx.lineTo(470, 240); ctx.moveTo(500, 280); ctx.lineTo(470, 320); } }
+        ];
+
+        let layersList = [];
+        let interactionCanvas, interactionCtx, stencilCanvas, stencilCtx;
+        let lastX = 0, lastY = 0;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            interactionCanvas = document.getElementById('interaction-canvas');
+            interactionCtx = interactionCanvas.getContext('2d');
+            stencilCanvas = document.getElementById('stencil-guide-canvas');
+            stencilCtx = stencilCanvas.getContext('2d');
+            
+            ui.initSwatches();
+            ui.initStencils();
+            ui.initPixelGrid();
+            actions.createNewProject();
+            ui.setupEventPipelines();
+
+            window.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); actions.undo(); }
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); actions.redo(); }
+            });
+        });
+
+        const layers = {
+            createLayerObject(id = null, name = null) {
+                const layerId = id || 'layer_' + Date.now() + Math.random().toString(36).substr(2, 5);
+                const el = document.createElement('canvas');
+                el.className = 'layer-canvas';
+                el.width = state.width;
+                el.height = state.height;
+                el.id = layerId;
+                
+                document.getElementById('viewport').insertBefore(el, stencilCanvas);
+                
+                return {
+                    id: layerId,
+                    name: name || `Layer ${layersList.length + 1}`,
+                    visible: true,
+                    element: el,
+                    ctx: el.getContext('2d')
+                };
+            },
+            addLayer() {
+                if (state.isPixelMode) return;
+                const layer = this.createLayerObject();
+                layersList.push(layer);
+                this.setActiveLayer(layer.id);
+                this.renderLayerStackUI();
+                actions.saveHistoryState();
+            },
+            setActiveLayer(id) {
+                state.activeLayerId = id;
+                this.renderLayerStackUI();
+            },
+            deleteLayer(id) {
+                if (layersList.length <= 1) return;
+                const index = layersList.findIndex(l => l.id === id);
+                if (index === -1) return;
+                
+                layersList[index].element.remove();
+                layersList.splice(index, 1);
+                
+                if (state.activeLayerId === id) state.activeLayerId = layersList[Math.max(0, index - 1)].id;
+                this.renderLayerStackUI();
+                actions.saveHistoryState();
+            },
+            toggleVisibility(id) {
+                const layer = layersList.find(l => l.id === id);
+                if (!layer) return;
+                layer.visible = !layer.visible;
+                layer.element.style.display = layer.visible ? 'block' : 'none';
+                this.renderLayerStackUI();
+            },
+            renderLayerStackUI() {
+                const container = document.getElementById('layers-render-container');
+                container.innerHTML = '';
+                [...layersList].reverse().forEach(layer => {
+                    const div = document.createElement('div');
+                    div.className = `layer-item ${layer.id === state.activeLayerId ? 'active' : ''}`;
+                    div.onclick = () => this.setActiveLayer(layer.id);
+                    div.innerHTML = `
+                        <div style="display:flex; align-items:center; gap:8px; font-size:0.85rem;">
+                            <span onclick="event.stopPropagation(); layers.toggleVisibility('${layer.id}')" style="cursor:pointer;">${layer.visible ? '👁️' : '🕶️'}</span>
+                            <span>${layer.name}</span>
+                        </div>
+                        <span onclick="event.stopPropagation(); layers.deleteLayer('${layer.id}')" style="cursor:pointer;color:#ef4444;">✕</span>
+                    `;
+                    container.appendChild(div);
+                });
+            },
+            getActive() {
+                return layersList.find(l => l.id === state.activeLayerId);
+            }
+        };
+
+        const engine = {
+            getToolConfig() {
+                const size = parseInt(document.getElementById('brush-size').value);
+                const opacity = parseInt(document.getElementById('brush-opacity').value) / 100;
+                const preset = document.getElementById('brush-preset').value;
+                return { size, opacity, preset, color: state.primaryColor };
+            },
+            applyBrushStyles(ctx, config) {
+                ctx.strokeStyle = state.currentTool === 'eraser' ? '#ffffff' : config.color;
+                ctx.fillStyle = config.color;
+                ctx.lineWidth = config.size;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.globalAlpha = config.opacity;
+                ctx.shadowBlur = 0;
+
+                if (state.currentTool !== 'eraser') {
+                    if (config.preset === 'pencil') {
+                        ctx.lineWidth = Math.max(1, config.size * 0.25);
+                        ctx.globalAlpha = config.opacity * 0.5;
+                    } else if (config.preset === 'airbrush') {
+                        ctx.shadowBlur = config.size * 0.6;
+                        ctx.shadowColor = config.color;
+                    } else if (config.preset === 'neon') {
+                        ctx.shadowBlur = config.size * 0.4;
+                        ctx.shadowColor = config.color;
+                    }
+                }
+            },
+            executeFloodFill(ctx, startX, startY, fillColor) {
+                const imgData = ctx.getImageData(0, 0, state.width, state.height);
+                const data = imgData.data;
+                
+                const targetRgb = this.hexToRgb(fillColor);
+                const pos = (startY * state.width + startX) * 4;
+                
+                const startR = data[pos];
+                const startG = data[pos+1];
+                const startB = data[pos+2];
+                const startA = data[pos+3];
+                
+                if (Math.abs(startR - targetRgb.r) < 5 && Math.abs(startG - targetRgb.g) < 5 && Math.abs(startB - targetRgb.b) < 5 && startA === 255) return;
+                
+                const queue = [[startX, startY]];
+                while(queue.length > 0) {
+                    const [x, y] = queue.shift();
+                    if (x < 0 || x >= state.width || y < 0 || y >= state.height) continue;
+                    
+                    const currentPos = (y * state.width + x) * 4;
+                    if (data[currentPos] === startR && data[currentPos+1] === startG && data[currentPos+2] === startB && data[currentPos+3] === startA) {
+                        data[currentPos] = targetRgb.r;
+                        data[currentPos+1] = targetRgb.g;
+                        data[currentPos+2] = targetRgb.b;
+                        data[currentPos+3] = 255;
+                        
+                        queue.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+                    }
+                }
+                ctx.putImageData(imgData, 0, 0);
+            },
+            hexToRgb(hex) {
+                const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+                return result ? { r: parseInt(result[1], 16), g: parseInt(result[2], 16), b: parseInt(result[3], 16) } : { r: 0, g: 0, b: 0 };
+            }
+        };
+
+        const actions = {
+            createNewProject() {
+                document.querySelectorAll('.layer-canvas').forEach(el => el.remove());
+                layersList = [];
+                
+                const view = document.getElementById('viewport');
+                view.style.width = state.width + 'px';
+                view.style.height = state.height + 'px';
+                
+                interactionCanvas.width = state.width;
+                interactionCanvas.height = state.height;
+                stencilCanvas.width = state.width;
+                stencilCanvas.height = state.height;
+                
+                layers.addLayer();
+                state.history = [];
+                state.historyIndex = -1;
+                this.saveHistoryState();
+            },
+            clearCanvas() {
+                if(!confirm("Are you sure you want to clear your current work layer?")) return;
+                if (state.isPixelMode) {
+                    ui.initPixelGrid();
+                    ui.renderPixelStudio();
+                } else {
+                    const active = layers.getActive();
+                    if (active) active.ctx.clearRect(0, 0, state.width, state.height);
+                }
+                this.saveHistoryState();
+            },
+            saveHistoryState() {
+                if (state.isPixelMode) return; // Pixel art tracks via structural data state updates
+                if (state.historyIndex < state.history.length - 1) {
+                    state.history = state.history.slice(0, state.historyIndex + 1);
+                }
+                const snapshot = layersList.map(l => ({
+                    id: l.id,
+                    name: l.name,
+                    visible: l.visible,
+                    data: l.element.toDataURL()
+                }));
+                state.history.push(snapshot);
+                state.historyIndex++;
+            },
+            undo() {
+                if (state.isPixelMode) return;
+                if (state.historyIndex > 0) {
+                    state.historyIndex--;
+                    this.loadHistorySnapshot(state.history[state.historyIndex]);
+                }
+            },
+            redo() {
+                if (state.isPixelMode) return;
+                if (state.historyIndex < state.history.length - 1) {
+                    state.historyIndex++;
+                    this.loadHistorySnapshot(state.history[state.historyIndex]);
+                }
+            },
+            loadHistorySnapshot(snapshot) {
+                document.querySelectorAll('.layer-canvas').forEach(el => el.remove());
+                layersList = [];
+                snapshot.forEach(layerData => {
+                    const layer = layers.createLayerObject(layerData.id, layerData.name);
+                    layer.visible = layerData.visible;
+                    layer.element.style.display = layer.visible ? 'block' : 'none';
+                    const img = new Image();
+                    img.onload = () => layer.ctx.drawImage(img, 0, 0);
+                    img.src = layerData.data;
+                    layersList.push(layer);
+                });
+                layers.renderLayerStackUI();
+            },
+            exportImage() {
+                const exportCanvas = document.createElement('canvas');
+                exportCanvas.width = state.width;
+                exportCanvas.height = state.height;
+                const exportCtx = exportCanvas.getContext('2d');
+                
+                if (state.isPixelMode) {
+                    // Draw clean background block for pixel exports
+                    exportCtx.fillStyle = '#ffffff';
+                    exportCtx.fillRect(0, 0, state.width, state.height);
+                    const cellW = state.width / state.pixelCols;
+                    const cellH = state.height / state.pixelRows;
+                    for (let r = 0; r < state.pixelRows; r++) {
+                        for (let c = 0; c < state.pixelCols; c++) {
+                            exportCtx.fillStyle = state.pixelGrid[r][c];
+                            exportCtx.fillRect(c * cellW, r * cellH, cellW, cellH);
+                        }
+                    }
+                } else {
+                    layersList.forEach(layer => {
+                        if (layer.visible) exportCtx.drawImage(layer.element, 0, 0);
+                    });
+                }
+                
+                const format = document.getElementById('export-format').value;
+                const dataUrl = exportCanvas.toDataURL(format);
+                
+                // Update interactive visual preview box for touch/mobile flow hold-to-save support
+                const previewImg = document.getElementById('export-preview-img');
+                previewImg.src = dataUrl;
+                document.getElementById('export-preview-container').style.display = 'block';
+
+                // Trigger standard anchor save loop instantly
+                const link = document.createElement('a');
+                link.download = `artpiece-${Date.now()}.${format.split('/')[1]}`;
+                link.href = dataUrl;
+                link.click();
+                
+                // Save to gallery database implicitly
+                this.saveToGalleryData(dataUrl);
+            },
+            saveToGalleryData(dataUrl) {
+                const projects = JSON.parse(localStorage.getItem('asp_gallery') || '[]');
+                projects.push({ id: 'art_' + Date.now(), src: dataUrl });
+                localStorage.setItem('asp_gallery', JSON.stringify(projects));
+            }
+        };
+
+        const ui = {
+            initSwatches() {
+                const p = document.getElementById('palette-swatches');
+                swatches.forEach(c => {
+                    const d = document.createElement('div');
+                    d.className = 'swatch';
+                    d.style.backgroundColor = c;
+                    d.onclick = () => this.syncColorInputs(c);
+                    p.appendChild(d);
+                });
+            },
+            initStencils() {
+                const w = document.getElementById('stencil-wrapper-target');
+                w.innerHTML = '';
+                stencils.forEach((s, idx) => {
+                    const card = document.createElement('div');
+                    card.className = 'stencil-card';
+                    card.setAttribute('data-name', s.name.toLowerCase());
+                    card.innerText = s.name;
+                    card.onclick = () => this.activateStencilGuide(idx);
+                    w.appendChild(card);
+                });
+            },
+            initPixelGrid() {
+                state.pixelGrid = [];
+                for (let r = 0; r < state.pixelRows; r++) {
+                    const row = [];
+                    for (let c = 0; c < state.pixelCols; c++) {
+                        row.push('#ffffff');
+                    }
+                    state.pixelGrid.push(row);
+                }
+            },
+            activateStencilGuide(idx) {
+                state.activeStencilIdx = idx;
+                document.getElementById('clear-stencil-btn').style.display = 'inline-flex';
+                this.drawStencilGuideLayer();
+                this.closeAllModals();
+            },
+            clearStencil() {
+                state.activeStencilIdx = null;
+                document.getElementById('clear-stencil-btn').style.display = 'none';
+                stencilCtx.clearRect(0, 0, state.width, state.height);
+            },
+            drawStencilGuideLayer() {
+                stencilCtx.clearRect(0, 0, state.width, state.height);
+                if (state.activeStencilIdx === null) return;
+                
+                stencilCtx.save();
+                stencilCtx.strokeStyle = '#3b82f6';
+                stencilCtx.lineWidth = 4;
+                stencilCtx.setLineDash([6, 6]);
+                stencilCtx.beginPath();
+                stencils[state.activeStencilIdx].draw(stencilCtx);
+                stencilCtx.stroke();
+                stencilCtx.restore();
+            },
+            togglePixelMode() {
+                state.isPixelMode = !state.isPixelMode;
+                const btn = document.getElementById('pixel-mode-btn');
+                const footerMode = document.getElementById('footer-mode');
+                
+                if (state.isPixelMode) {
+                    btn.classList.add('active');
+                    footerMode.innerText = 'Mode: 1000-Pixel Engine';
+                    layersList.forEach(l => l.element.style.display = 'none');
+                    this.renderPixelStudio();
+                } else {
+                    btn.classList.remove('active');
+                    footerMode.innerText = 'Mode: Standard Vector';
+                    interactionCtx.clearRect(0, 0, state.width, state.height);
+                    layersList.forEach(l => l.element.style.display = l.visible ? 'block' : 'none');
+                }
+            },
+            renderPixelStudio() {
+                interactionCtx.clearRect(0, 0, state.width, state.height);
+                const cellW = state.width / state.pixelCols;
+                const cellH = state.height / state.pixelRows;
+                
+                // Draw color data structural boxes
+                for (let r = 0; r < state.pixelRows; r++) {
+                    for (let c = 0; c < state.pixelCols; c++) {
+                        interactionCtx.fillStyle = state.pixelGrid[r][c];
+                        interactionCtx.fillRect(c * cellW, r * cellH, cellW, cellH);
+                    }
+                }
+                
+                // Overlay subtle interactive pixel grid matrix borders
+                interactionCtx.strokeStyle = 'rgba(0, 0, 0, 0.08)';
+                interactionCtx.lineWidth = 1;
+                for (let c = 0; c <= state.pixelCols; c++) {
+                    interactionCtx.beginPath();
+                    interactionCtx.moveTo(c * cellW, 0);
+                    interactionCtx.lineTo(c * cellW, state.height);
+                    interactionCtx.stroke();
+                }
+                for (let r = 0; r <= state.pixelRows; r++) {
+                    interactionCtx.beginPath();
+                    interactionCtx.moveTo(0, r * cellH);
+                    interactionCtx.lineTo(state.width, r * cellH);
+                    interactionCtx.stroke();
+                }
+            },
+            paintPixelAtCoords(x, y) {
+                const cellW = state.width / state.pixelCols;
+                const cellH = state.height / state.pixelRows;
+                const c = Math.floor(x / cellW);
+                const r = Math.floor(y / cellH);
+                
+                if (c >= 0 && c < state.pixelCols && r >= 0 && r < state.pixelRows) {
+                    state.pixelGrid[r][c] = state.primaryColor;
+                    this.renderPixelStudio();
+                }
+            },
+            setTool(tool) {
+                if (state.isPixelMode) return;
+                state.currentTool = tool;
+                document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+                const targetBtn = document.querySelector(`[data-tool="${tool}"]`);
+                if (targetBtn) targetBtn.classList.add('active');
+            },
+            syncColorInputs(hex) {
+                state.primaryColor = hex;
+                document.getElementById('color-picker-master').value = hex;
+                document.getElementById('color-hex-master').value = hex;
+            },
+            updateSliderDisp(el) {
+                document.getElementById(el.id + '-val').innerText = el.value + (el.id.includes('size') ? 'px' : '%');
+            },
+            filterStencils(val) {
+                const clean = val.toLowerCase();
+                document.querySelectorAll('.stencil-card').forEach(card => {
+                    const name = card.getAttribute('data-name');
+                    card.style.display = name.includes(clean) ? 'block' : 'none';
+                });
+            },
+            openModal(id) {
+                document.getElementById('modal-backdrop').style.display = 'block';
+                document.getElementById(id).style.display = 'block';
+            },
+            closeAllModals() {
+                document.getElementById('modal-backdrop').style.display = 'none';
+                document.querySelectorAll('.floating-modal').forEach(m => m.style.display = 'none');
+                document.getElementById('export-preview-container').style.display = 'none';
+            },
+            openGallery() {
+                state.multiDownloadActive = false;
+                document.getElementById('multi-download-btn').classList.remove('active');
+                document.getElementById('gallery-info').innerText = "Browse through your artwork or switch to batch download mode.";
+                document.getElementById('gallery-view').style.display = 'flex';
+                this.renderGalleryGrid();
+            },
+            closeGallery() { 
+                document.getElementById('gallery-view').style.display = 'none'; 
+            },
+            toggleMultiDownloadMode() {
+                state.multiDownloadActive = !state.multiDownloadActive;
+                const btn = document.getElementById('multi-download-btn');
+                const info = document.getElementById('gallery-info');
+                
+                if (state.multiDownloadActive) {
+                    btn.classList.add('active');
+                    info.innerText = "⭐ Download Mode Active: Just tap on any drawing thumbnail to instantly save it directly to your device!";
+                } else {
+                    btn.classList.remove('active');
+                    info.innerText = "Browse through your artwork or switch to batch download mode.";
+                }
+                this.renderGalleryGrid();
+            },
+            renderGalleryGrid() {
+                const container = document.getElementById('gallery-render-target');
+                container.innerHTML = '';
+                const items = JSON.parse(localStorage.getItem('asp_gallery') || '[]');
+                
+                if (items.length === 0) {
+                    container.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: var(--text-muted); padding: 40px;">No saved artwork found yet. Export some creations to populate your studio!</div>`;
+                    return;
+                }
+
+                items.forEach((item, index) => {
+                    const card = document.createElement('div');
+                    card.className = `gallery-card ${state.multiDownloadActive ? 'download-mode-active' : ''}`;
+                    card.onclick = () => {
+                        if (state.multiDownloadActive) {
+                            const link = document.createElement('a');
+                            link.download = `gallery-download-${index}.png`;
+                            link.href = item.src;
+                            link.click();
+                        }
+                    };
+                    card.innerHTML = `
+                        <img class="gallery-thumb" src="${item.src}">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:0.8rem; color:var(--text-muted);">Artwork #${index + 1}</span>
+                            ${!state.multiDownloadActive ? `<button onclick="event.stopPropagation(); ui.deleteGalleryItem('${item.id}')" style="background:transparent; border:none; color:#ef4444; padding:2px;">Delete</button>` : ''}
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            },
+            deleteGalleryItem(id) {
+                let items = JSON.parse(localStorage.getItem('asp_gallery') || '[]');
+                items = items.filter(item => item.id !== id);
+                localStorage.setItem('asp_gallery', JSON.stringify(items));
+                this.renderGalleryGrid();
+            },
+            setupEventPipelines() {
+                const getCoords = (e) => {
+                    const rect = interactionCanvas.getBoundingClientRect();
+                    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                    return {
+                        x: ((clientX - rect.left) / rect.width) * state.width,
+                        y: ((clientY - rect.top) / rect.height) * state.height
+                    };
+                };
+
+                const startDraw = (e) => {
+                    const coords = getCoords(e);
+                    state.isDrawing = true;
+                    lastX = coords.x;
+                    lastY = coords.y;
+
+                    if (state.isPixelMode) {
+                        ui.paintPixelAtCoords(coords.x, coords.y);
+                        return;
+                    }
+
+                    const active = layers.getActive();
+                    if (!active || !active.visible) return;
+
+                    if (state.currentTool === 'bucket') {
+                        engine.executeFloodFill(active.ctx, Math.floor(coords.x), Math.floor(coords.y), state.primaryColor);
+                        actions.saveHistoryState();
+                        state.isDrawing = false;
+                    } else if (state.currentTool === 'picker') {
+                        const pixel = active.ctx.getImageData(Math.floor(coords.x), Math.floor(coords.y), 1, 1).data;
+                        if (pixel[3] === 255) {
+                            const hex = "#" + ("000000" + ((pixel[0] << 16) + (pixel[1] << 8) + pixel[2]).toString(16)).slice(-6);
+                            ui.syncColorInputs(hex);
+                        }
+                        state.isDrawing = false;
+                    } else {
+                        // Core single stroke setup initialization
+                        const config = engine.getToolConfig();
+                        engine.applyBrushStyles(active.ctx, config);
+                        active.ctx.beginPath();
+                        active.ctx.moveTo(lastX, lastY);
+                        active.ctx.lineTo(coords.x, coords.y);
+                        active.ctx.stroke();
+                    }
+                };
+
+                const moveDraw = (e) => {
+                    const coords = getCoords(e);
+                    document.getElementById('footer-coords').innerText = `X: ${Math.floor(coords.x)}, Y: ${Math.floor(coords.y)}`;
+                    
+                    if (!state.isDrawing) return;
+
+                    if (state.isPixelMode) {
+                        ui.paintPixelAtCoords(coords.x, coords.y);
+                        return;
+                    }
+
+                    const active = layers.getActive();
+                    if (!active || !active.visible) return;
+
+                    if (state.currentTool === 'brush' || state.currentTool === 'eraser') {
+                        active.ctx.lineTo(coords.x, coords.y);
+                        active.ctx.stroke();
+                        lastX = coords.x;
+                        lastY = coords.y;
+                    }
+                };
+
+                const stopDraw = () => {
+                    if (state.isDrawing) {
+                        state.isDrawing = false;
+                        actions.saveHistoryState();
+                    }
+                };
+
+                // Universal Event Listeners Supporting Mouse + Touch Coordinates natively
+                interactionCanvas.addEventListener('mousedown', startDraw);
+                window.addEventListener('mousemove', moveDraw);
+                window.addEventListener('mouseup', stopDraw);
+
+                interactionCanvas.addEventListener('touchstart', (e) => { e.preventDefault(); startDraw(e); }, { passive: false });
+                window.addEventListener('touchmove', (e) => { moveDraw(e); }, { passive: true });
+                window.addEventListener('touchend', stopDraw);
+            }
+        };
+    </script>
+</body>
+</html>
